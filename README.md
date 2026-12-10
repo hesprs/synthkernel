@@ -106,4 +106,4 @@ The command will scaffold and find 1 skill. Then select the coding agent, whethe
 
 Copyright ©️ 2026 Hesprs (Hēsperus)
 
-Architecture whitepaper and README licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)<br> Agent skill and `synthkernel` npm package licensed under the [MIT License](https://mit-license.org/)
+Architecture whitepaper and README licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)<br>Agent skill and `synthkernel` npm package licensed under the [MIT License](https://mit-license.org/)
