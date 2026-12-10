@@ -88,19 +88,13 @@
 		"vitest/require-top-level-describe": "off",
 		"typescript/no-unnecessary-type-parameters": "off",
 		"eslint/one-var": "off",
-		"vitest/prefer-importing-vitest-globals": "off"
+		"vitest/prefer-importing-vitest-globals": "off",
+		"no-new-array": "off", // Dumb rule, new Array(size) is much faster
+		"vitest/padding-around-all": "off",
+		"vitest/padding-around-expect-groups": "off"
 	},
-	"env": {
-		"builtin": true,
-		"browser": true,
-		"node": true
-	},
-	"globals": {
-		"Bun": "readonly"
-	},
+	"env": { "builtin": true, "browser": true, "node": true },
+	"globals": { "Bun": "readonly" },
 	"ignorePatterns": ["**/node_modules/**", "**/dist/**"],
-	"options": {
-		"typeAware": true,
-		"typeCheck": true
-	}
+	"options": { "typeAware": true, "typeCheck": true }
 }

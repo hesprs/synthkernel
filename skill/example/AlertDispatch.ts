@@ -1,9 +1,7 @@
-/**
- * AlertDispatch: Handles validation and transmission of alerts
- */
+/** AlertDispatch: Handles validation and transmission of alerts */
 
+import type { Level, LogEntry } from './CoreLogging.ts';
 import type { Hook } from 'synthkernel';
-import type { LogEntry, Level } from './CoreLogging.ts';
 
 export default class AlertDispatch {
 	private readonly unsub: () => void;
@@ -52,8 +50,5 @@ export default class AlertDispatch {
 		this.ctx.log('INFO', 'AlertDispatch initialized');
 	}
 	root = { dispatchAlert: this.dispatchAlert };
-	declare options: {
-		minMessageLength: number;
-		maxMessageLength: number;
-	};
+	declare options: { minMessageLength: number; maxMessageLength: number };
 }

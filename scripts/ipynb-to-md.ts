@@ -1,9 +1,6 @@
 import nb from '../whitepaper.ipynb' with { type: 'json' };
 
-type Cell = {
-	cell_type: 'markdown' | 'code';
-	source: string | Array<string>;
-};
+type Cell = { cell_type: 'markdown' | 'code'; source: string | Array<string> };
 
 const md = (nb.cells as Array<Cell>)
 	.map((cell) => {

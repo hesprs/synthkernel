@@ -22,9 +22,9 @@ const ctx = createContext([RealModule, { root: { mockApi: () => true } }], { mer
 Group related modules into a sub-context when the module list grows. A module creates its own `createContext` internally, plumbing parent APIs down as `preMerge`:
 
 ```typescript
-import { createContext } from 'synthkernel';
 import HttpModule from './network/HttpModule.ts';
 import WsModule from './network/WsModule.ts';
+import { createContext } from 'synthkernel';
 
 export default class NetworkModule {
   private subCtx;

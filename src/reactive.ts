@@ -1,13 +1,15 @@
-// oxlint-disable unicorn/no-useless-spread typescript/method-signature-style
+// oxlint-disable unicorn/no-useless-spread
+let activeTracker: ((ref: Trackable) => void) | undefined;
+export const STOP_PROPAGATION = Symbol('stopPropagation');
 
 // Return truthy to stop propagation
 type RefMatchingFunc<T> = (newValue: T, oldValue: T) => unknown;
 export type Ref<T> = {
 	(): T;
 	(newValue: T): void;
-	subscribe(func: RefMatchingFunc<T>, options?: { immediate?: boolean }): () => void;
-	unsubscribe(func: RefMatchingFunc<T>): void;
-	clear(): void;
+	subscribe: (func: RefMatchingFunc<T>, options?: { immediate?: boolean }) => () => void;
+	unsubscribe: (func: RefMatchingFunc<T>) => void;
+	clear: () => void;
 };
 type RefOptions<T> = { equals?: (newValue: T, oldValue: T) => boolean };
 
@@ -23,7 +25,8 @@ export function ref<T>(initial: T, options?: RefOptions<T>): Ref<T> {
 		if (equals(newValue, value)) return;
 		const oldValue = value;
 		value = newValue;
-		for (const callback of [...subs]) if (callback(newValue, oldValue)) break;
+		for (const callback of [...subs])
+			if (callback(newValue, oldValue) === STOP_PROPAGATION) break;
 	}) as Ref<T>;
 	result.subscribe = (callback, ops) => {
 		subs.add(callback);
@@ -39,15 +42,15 @@ type HookMatchingFunc<Args extends GeneralArray> = (...args: Args) => unknown;
 type GeneralArray = ReadonlyArray<unknown>;
 export type Hook<Args extends GeneralArray = []> = {
 	(...args: Args): void;
-	subscribe(callback: HookMatchingFunc<Args>): () => void;
-	unsubscribe(callback: HookMatchingFunc<Args>): void;
-	clear(): void;
+	subscribe: (callback: HookMatchingFunc<Args>) => () => void;
+	unsubscribe: (callback: HookMatchingFunc<Args>) => void;
+	clear: () => void;
 };
 
 export function hook<Args extends GeneralArray = []>(): Hook<Args> {
 	const subs = new Set<HookMatchingFunc<Args>>();
 	const result: Hook<Args> = (...args: Args) => {
-		for (const callback of [...subs]) if (callback(...args)) break;
+		for (const callback of [...subs]) if (callback(...args) === STOP_PROPAGATION) break;
 	};
 	result.subscribe = (callback) => {
 		subs.add(callback);
@@ -58,14 +61,13 @@ export function hook<Args extends GeneralArray = []>(): Hook<Args> {
 	return result;
 }
 
-let activeTracker: ((ref: Trackable) => void) | undefined;
 type Trackable = Ref<any> | Computed<any>;
 export type Computed<T> = {
 	(): T;
-	subscribe(func: RefMatchingFunc<T>, options?: { immediate?: boolean }): () => void;
-	unsubscribe(func: RefMatchingFunc<T>): void;
-	dispose(): void;
-	clear(): void;
+	subscribe: (func: RefMatchingFunc<T>, options?: { immediate?: boolean }) => () => void;
+	unsubscribe: (func: RefMatchingFunc<T>) => void;
+	dispose: () => void;
+	clear: () => void;
 };
 type ComputedOptions<T> = {
 	equals?: (newValue: T, oldValue: T) => boolean;
@@ -80,33 +82,35 @@ export function computed<T>(getter: () => T, options?: ComputedOptions<T>): Comp
 		activeTracker?.(result);
 		return value;
 	};
+	const cleanup: Array<() => void> = [];
+	const track = (): T => {
+		const next = new Set<Trackable>();
+		const prev = activeTracker;
+		activeTracker = (r) => next.add(r);
+		const newValue = getter();
+		activeTracker = prev;
+		cleanup.splice(0).forEach((fn) => fn());
+		for (const dep of next) cleanup.push(dep.subscribe(update));
+		return newValue;
+	};
+	const evaluate = _deps ? getter : track;
 	const update = () => {
 		const oldValue = value;
-		const newValue = getter();
+		const newValue = evaluate();
 		if (equals(newValue, oldValue)) return;
 		value = newValue;
-		for (const callback of [...subs]) if (callback(newValue, oldValue)) break;
+		for (const callback of [...subs])
+			if (callback(newValue, oldValue) === STOP_PROPAGATION) break;
 	};
-	const deps: Array<Trackable> = [];
-	if (_deps) {
-		deps.push(..._deps);
-		value = getter();
-	} else {
-		const prev = activeTracker;
-		activeTracker = (r) => deps.push(r);
-		value = getter();
-		activeTracker = prev;
-	}
-	const cleanup = deps.map((dep) => dep.subscribe(update));
+	if (_deps) for (const dep of _deps) cleanup.push(dep.subscribe(update));
+	value = evaluate();
 	result.subscribe = (cb, ops) => {
 		subs.add(cb);
 		if (ops?.immediate) cb(value, value);
 		return () => result.unsubscribe(cb);
 	};
 	result.unsubscribe = (cb) => subs.delete(cb);
-	result.dispose = () => {
-		while (cleanup.length) cleanup.pop()!();
-	};
+	result.dispose = () => cleanup.splice(0).forEach((fn) => fn());
 	result.clear = subs.clear.bind(subs);
 	return result;
 }

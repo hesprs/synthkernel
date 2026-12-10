@@ -1,8 +1,5 @@
 // oxlint-disable vitest/require-hook
-/**
- * PolisAlert Consumer Example
- * Demonstrates type-safe module composition and root API exposure
- */
+/** PolisAlert Consumer Example Demonstrates type-safe module composition and root API exposure */
 
 import PolisAlert from './index.ts';
 

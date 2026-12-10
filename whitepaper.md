@@ -139,8 +139,8 @@ flowchart TD
 `CoreLogging` exposes `log` and `logs` through `root`. `AlertDispatch` needs `log` from its sibling, so it declares it in its constructor. The facade merges both modules' `options` into one type-safe configuration object.
 
 ```typescript
-import type { MergeSingleKey, Context as ConstructContext, Hook } from 'synthkernel';
 import { createContext, hook } from 'synthkernel';
+import type { Context as ConstructContext, Hook, MergeSingleKey } from 'synthkernel';
 console.log('SynthKernel imported');
 ```
 
@@ -188,11 +188,7 @@ class CoreLogging {
     this.logs = [];
   }
 
-  root = {
-    log: this.log,
-    logs: this.logs,
-    onLogOverflow: this.onOverflow,
-  };
+  root = { log: this.log, logs: this.logs, onLogOverflow: this.onOverflow };
 }
 console.log('CoreLogging defined');
 ```
@@ -205,10 +201,7 @@ AlertDispatch needs `log` from CoreLogging and `onLogOverflow` to react when log
 class AlertDispatch {
   private readonly unsub: () => void;
 
-  declare options: {
-    minMessageLength: number;
-    maxMessageLength: number;
-  };
+  declare options: { minMessageLength: number; maxMessageLength: number };
 
   constructor(
     private readonly ctx: {
@@ -273,9 +266,9 @@ class PolisAlert {
   logs: Context['logs'];
 
   constructor(public options: AllOptions) {
-    this.ctx = createContext(allModules, {
-      mergeKeys: ['options', 'root'],
-    }).__assign__({ options });
+    this.ctx = createContext(allModules, { mergeKeys: ['options', 'root'] }).__assign__({
+      options,
+    });
 
     for (const ctor of allModules) this.ctx.__getModule__(ctor).onStart();
 

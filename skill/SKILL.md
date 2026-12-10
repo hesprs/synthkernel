@@ -62,10 +62,10 @@ export default class MyModule {
 The facade owns the module list, creates context, exposes root APIs, and can manage module lifecycles through `__getModule__`:
 
 ```typescript
-import type { MergeSingleKey, Context as ConstructContext } from 'synthkernel';
-import { createContext } from 'synthkernel';
 import ModuleA from './ModuleA.ts';
 import ModuleB from './ModuleB.ts';
+import { createContext } from 'synthkernel';
+import type { Context as ConstructContext, MergeSingleKey } from 'synthkernel';
 
 const allModules = [ModuleA, ModuleB] as const;
 type AllModules = typeof allModules;
@@ -77,9 +77,9 @@ class App {
   someApi: Context['someApi'];
 
   constructor(public options: AllOptions) {
-    this.ctx = createContext(allModules, {
-      mergeKeys: ['options', 'root'],
-    }).__assign__({ options });
+    this.ctx = createContext(allModules, { mergeKeys: ['options', 'root'] }).__assign__({
+      options,
+    });
     for (const ctor of allModules) this.ctx.__getModule__(ctor).start();
     this.someApi = this.ctx.someApi;
   }
