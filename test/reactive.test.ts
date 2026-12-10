@@ -86,7 +86,7 @@ test('computed supports explicit deps', () => {
 	]);
 });
 
-test('computed retracks conditional deps on each evaluation', () => {
+test('computed retracks conditional deps and drops inactive ones', () => {
 	const show = ref(true);
 	const a = ref(1);
 	const b = ref(10);
@@ -99,23 +99,15 @@ test('computed retracks conditional deps on each evaluation', () => {
 	expect(value()).toBe(10);
 	expect(events).toStrictEqual([[10, 1]]);
 
+	a(2);
+	expect(value()).toBe(10);
+
 	b(20);
 	expect(value()).toBe(20);
 	expect(events).toStrictEqual([
 		[10, 1],
 		[20, 10],
 	]);
-});
-
-test('computed drops deps that later evaluations do not read', () => {
-	const show = ref(true);
-	const a = ref(1);
-	const b = ref(10);
-	const value = computed(() => (show() ? a() : b()));
-
-	show(false);
-	a(2);
-	expect(value()).toBe(10);
 
 	show(true);
 	expect(value()).toBe(2);

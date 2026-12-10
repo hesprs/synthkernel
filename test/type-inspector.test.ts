@@ -20,10 +20,11 @@ async function execute(
 	arguments_: Array<string>,
 ): Promise<InspectorResult> {
 	try {
-		const { stderr, stdout } = await executeFile(process.execPath, [inspector, ...arguments_], {
-			cwd,
-			encoding: 'utf8',
-		});
+		const { stderr, stdout } = await executeFile(
+			process.execPath,
+			['--no-install', inspector, ...arguments_],
+			{ cwd, encoding: 'utf8' },
+		);
 		return { code: 0, stderr, stdout };
 	} catch (error) {
 		const failure = error as { code?: number; stderr?: string; stdout?: string };
@@ -136,29 +137,22 @@ test('unfolds nested direct aliases after expanding a synthetic alias', async ()
 	);
 });
 
-test('unfolds a written import type referencing a generic alias', async () => {
+test('unfolds written import types referencing generic and direct aliases', async () => {
 	await withProject(
-		"type Result = import('./lib').Box<string>;",
+		[
+			"type BoxResult = import('./lib').Box<string>;",
+			"type DirectResult = import('./lib').Direct;",
+		].join('\n'),
 		async (filePath) => {
-			const result = await inspect(filePath, 'Result');
-
-			expect(result.stdout).toBe('type Result = {\n    value: string;\n};\n');
+			expect((await inspect(filePath, 'BoxResult')).stdout).toBe(
+				'type BoxResult = {\n    value: string;\n};\n',
+			);
+			expect((await inspect(filePath, 'DirectResult')).stdout).toBe(
+				'type DirectResult = {\n    id: number;\n};\n',
+			);
 		},
 		{},
-		{ 'lib.ts': 'export type Box<T> = { value: T };\n' },
-	);
-});
-
-test('unfolds a written import type referencing a direct alias', async () => {
-	await withProject(
-		"type Result = import('./lib').Direct;",
-		async (filePath) => {
-			const result = await inspect(filePath, 'Result');
-
-			expect(result.stdout).toBe('type Result = {\n    id: number;\n};\n');
-		},
-		{},
-		{ 'lib.ts': 'export type Direct = { id: number };\n' },
+		{ 'lib.ts': 'export type Box<T> = { value: T };\nexport type Direct = { id: number };\n' },
 	);
 });
 
@@ -231,18 +225,11 @@ test('unfolds a recursive alias once and preserves generated self references', a
 	);
 });
 
-test('unfolds recursive context construction', async () => {
+test('resolves real-example indexed access and recursive context aliases', async () => {
 	const filePath = join(projectRoot, 'skill/example/index.ts');
-	const result = await inspect(filePath, 'Context');
 
-	expect(result.stdout).toContain('type Context = {');
-});
-
-test('resolves indexed access aliases without expanding the source context', async () => {
-	const filePath = join(projectRoot, 'skill/example/index.ts');
-	const result = await inspect(filePath, 'AllOptions');
-
-	expect(result).toStrictEqual({
+	expect((await inspect(filePath, 'Context')).stdout).toContain('type Context = {');
+	expect(await inspect(filePath, 'AllOptions')).toStrictEqual({
 		code: 0,
 		stderr: '',
 		stdout:
@@ -257,13 +244,20 @@ test('resolves indexed access aliases without expanding the source context', asy
 	});
 });
 
-test('stops before nested expansion at max depth zero', async () => {
+test('disables expansion and combining at max depth zero', async () => {
 	await withProject(
-		['type Wrapper<T> = { value: T };', 'type Result<T> = Readonly<Wrapper<T>>;'].join('\n'),
+		[
+			'type Wrapper<T> = { value: T };',
+			'type Result<T> = Readonly<Wrapper<T>>;',
+			'type Plain = { a: string } & { b: number } & Map<string, string>;',
+		].join('\n'),
 		async (filePath) => {
-			const result = await inspect(filePath, 'Result', ['--max-depth=0']);
-
-			expect(result.stdout).toBe('type Result<T> = Readonly<Wrapper<T>>;\n');
+			expect((await inspect(filePath, 'Result', ['--max-depth=0'])).stdout).toBe(
+				'type Result<T> = Readonly<Wrapper<T>>;\n',
+			);
+			expect((await inspect(filePath, 'Plain', ['--max-depth=0'])).stdout).toBe(
+				'type Plain = {\n    a: string;\n} & {\n    b: number;\n} & Map<string, string>;\n',
+			);
 		},
 	);
 });
@@ -378,19 +372,6 @@ test('combines intersections nested inside the type expression', async () => {
 
 			expect(result.stdout).toBe(
 				'type Nested = {\n    outer: {\n        a: string;\n        b: number;\n    };\n    c: boolean;\n};\n',
-			);
-		},
-	);
-});
-
-test('does not combine intersections at max depth zero', async () => {
-	await withProject(
-		'type Plain = { a: string } & { b: number } & Map<string, string>;',
-		async (filePath) => {
-			const result = await inspect(filePath, 'Plain', ['--max-depth=0']);
-
-			expect(result.stdout).toBe(
-				'type Plain = {\n    a: string;\n} & {\n    b: number;\n} & Map<string, string>;\n',
 			);
 		},
 	);
