@@ -1,13 +1,10 @@
-import type { MergeSingleKey, Context as ConstructContext } from 'synthkernel';
-import { createContext } from 'synthkernel';
-import type { Level, LogEntry } from './CoreLogging.ts';
 import AlertDispatch from './AlertDispatch.ts';
 import CoreLogging from './CoreLogging.ts';
+import { createContext } from 'synthkernel';
+import type { Level, LogEntry } from './CoreLogging.ts';
+import type { Context as ConstructContext, MergeSingleKey } from 'synthkernel';
 
-export type BaseOptions = {
-	appName: string;
-	debug?: boolean;
-};
+export type BaseOptions = { appName: string; debug?: boolean };
 type Context = ConstructContext<AllModules, 'options' | 'root'>;
 
 export type AllOptions = Context['options'];
@@ -23,9 +20,9 @@ class PolisAlert {
 	logs: Array<LogEntry>;
 
 	constructor(public options: MergeSingleKey<AllModules, 'options'>) {
-		this.ctx = createContext(allModules, {
-			mergeKeys: ['options', 'root'],
-		}).__assign__({ options });
+		this.ctx = createContext(allModules, { mergeKeys: ['options', 'root'] }).__assign__({
+			options,
+		});
 		for (const ctor of allModules) this.ctx.__getModule__(ctor).onStart();
 
 		// Root API exposure

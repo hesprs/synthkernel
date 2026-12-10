@@ -1,6 +1,6 @@
 # Type Inspector
 
-`synthkernel` resolves one TypeScript type alias from one TypeScript project and prints a standalone type-alias declaration. The executable uses TypeScript `6.0.3` at runtime.
+`synthkernel` resolves one TypeScript type alias from one TypeScript project and prints a standalone type-alias declaration. The executable uses the TypeScript `7.1` compiler API at runtime. It loads `tsrs` when that package is installed and falls back to `typescript` otherwise; the two expose the same API.
 
 ## Invocation
 
@@ -32,19 +32,16 @@ The inspector only resolves names available in the input file's top-level TypeSc
 
 ## Alias Classes
 
-The inspector uses these exact classes:
+The inspector distinguishes one class:
 
-- **Generic alias**: a type alias that declares one or more type parameters.
-- **Direct alias**: a non-generic alias whose complete alias-reference graph contains no array syntax, no type reference with type arguments, and no reference to a declaration that declares type parameters.
-- **Synthetic alias**: every non-generic alias that is not direct. In practice, it contains an instantiated generic type directly or through another non-generic alias.
 - **Recursive alias**: an alias whose alias-reference dependency graph can reach itself. Mutual recursion makes every alias in the cycle recursive.
 
-For example:
+Every other alias reference unfolds to its structure. For example:
 
 ```ts
-type Serializer = (value: unknown) => string; // Direct
-type Transformer<T> = (input: T) => T; // Generic
-type CacheTransformer = Transformer<Map<string, Uint8Array<ArrayBuffer>>>; // Synthetic
+type Tree<T> = { value: T; children: Tree<T>[] }; // Recursive
+type Box<T> = { value: T }; // Unfolds
+type Label = { text: string }; // Unfolds
 ```
 
 ## Ambient Exemptions
@@ -71,22 +68,43 @@ ThisType, Uncapitalize, Uppercase
 
 An application alias with the same name as a helper is not a helper unless its declaration is ambient under the rule above.
 
-## Unfolding and Folding
+## Unfolding
 
 For a local target alias, inspection starts from its written type expression. For an imported target alias, inspection starts from the TypeScript checker's resolved type expression because the imported declaration may refer to names unavailable in the input file.
+
+A type reference is either a named reference (`Box<T>`) or an import type reference (`import('./lib').Box<T>`). The inspector resolves an import type reference through its qualifier and applies the same rules to it. There is no folding step: every alias reference not preserved by the rules below unfolds to its structure.
 
 The inspector then performs at most `maxDepth` expansion passes. Each pass works on a temporary checked type alias and applies these rules to every type reference:
 
 1. Preserve a reference to the requested target alias. This prevents a target's written definition from expanding its own self-references.
-2. Unfold a recursive alias in the first pass where it is eligible for unfolding, even when it would otherwise qualify as a direct alias. All eligible occurrences of that alias already present in that pass unfold. References to the same alias emitted by those expansions are preserved in every later pass. This unfolds the outer recursive construction once without recursively unfolding every `self` reference in its definition.
+2. Unfold a recursive alias in the first pass where it is eligible for unfolding. All eligible occurrences of that alias already present in that pass unfold. References to the same alias emitted by those expansions are preserved in every later pass. This unfolds the outer recursive construction once without recursively unfolding every `self` reference in its definition.
 3. Preserve an ambient non-helper reference, while recursively inspecting its arguments.
-4. Preserve a non-recursive direct alias. This is the folding step: the outermost direct alias encountered remains in output.
-5. Unfold every other alias reference and every ambient helper reference with the TypeScript checker.
-6. Preserve non-alias, non-helper references, such as interfaces and classes, while recursively inspecting their arguments.
+4. Unfold every other alias reference and every ambient helper reference with the TypeScript checker.
+5. Preserve non-alias, non-helper references, such as interfaces and classes, while recursively inspecting their arguments.
 
 The TypeScript checker performs semantic normalization while unfolding a reference. Therefore, one expansion pass can resolve more than one syntactic alias layer. `--max-depth` limits inspector passes, not the internal normalization depth of the TypeScript checker. With `--max-depth=0`, the inspector performs no expansion passes.
 
 If the maximum pass count is reached, the current type expression is printed unchanged. Reaching the maximum is successful; it is not an error.
+
+## Intersection Combination
+
+Each expansion pass also combines intersections wherever they appear in the type expression. A participant is a **pure object** when it is an object type literal whose members are all property signatures or method signatures. Index signatures, call signatures, and construct signatures disqualify a literal. Arrays, tuples, and type references, such as ambient containers and preserved direct aliases, are not pure objects.
+
+When an intersection contains more than one pure-object participant, the inspector merges those participants into one object type literal. The merged literal holds every member of the merged participants in participant order; a name declared by several participants appears once, at its first occurrence, with the member types intersected. A member declared once keeps its written form. A name declared several times becomes a property signature, and a method signature contributes its function type to the intersection.
+
+The other participants remain in the intersection unchanged and in their original order, and the merged literal takes the position of the first pure-object participant. If no other participant remains, the result is the merged literal alone. An intersection with at most one pure-object participant is unchanged.
+
+For example:
+
+```ts
+{ a: string } & { b: number } & Map<string, string>
+// becomes
+{ a: string; b: number } & Map<string, string>
+
+{ a: string } & { a: number }
+// becomes
+{ a: string & number }
+```
 
 ## Output
 
@@ -116,11 +134,9 @@ type Wrapper<T> = { value: T };
 type Result = Wrapper<Direct>;
 
 // Output
-type Result = {
-  value: Direct;
-};
+type Result = { value: { id: number } };
 ```
 
 ## Failures
 
-Every failure writes an error message followed by a newline to stderr and exits with status `1`. Failures include invalid CLI arguments, unreadable input files, absent or invalid `tsconfig.json`, rejected TypeScript diagnostics, inaccessible aliases, and accessible names that are not type aliases.
+Every failure writes an error message followed by a newline to stderr and exits with status `1`. Failures include invalid CLI arguments, no installed `tsrs` or `typescript` package, unreadable input files, absent or invalid `tsconfig.json`, rejected TypeScript diagnostics, inaccessible aliases, and accessible names that are not type aliases.

@@ -46,11 +46,11 @@ Information flows bidirectionally through this tree. Raw infrastructure and modu
 
 ```typescript
 createContext([ModuleA, ModuleB], {
-  mergeKeys: ['options', 'root'], // keys pulled from each instance into context
+  mergeKeys: ['options', 'root'],  // keys pulled from each instance into context
   injectKeys: ['options', 'root'], // keys written back to instances (defaults to mergeKeys)
-  preMerge: { baseUrl: '...' }, // values available before any module constructs
-  postMerge: { version: 3 }, // values merged after all modules, before injection
-});
+  preMerge: { baseUrl: '...' },    // values available before any module constructs
+  postMerge: { version: 3 },       // values merged after all modules, before injection
+})
 ```
 
 The merge runs in four phases:
@@ -68,9 +68,9 @@ A module is a plain class. The constructor takes whatever the module needs from 
 
 ```typescript
 class MyModule {
-  declare options: { myOption: string }; // type-only: context injects runtime value
+  declare options: { myOption: string };  // type-only: context injects runtime value
   constructor(private readonly ctx: { neededApi: () => void }) {}
-  root = { myMethod: this.myMethod }; // flattens into context root
+  root = { myMethod: this.myMethod };      // flattens into context root
 }
 ```
 
@@ -109,8 +109,7 @@ class NetworkModule {
   root = { ...this.subCtx };
 
   onDispose() {
-    for (const ctor of [HttpModule, WsModule].reverse())
-      this.subCtx.__getModule__(ctor).onDispose();
+    for (const ctor of [HttpModule, WsModule].reverse()) this.subCtx.__getModule__(ctor).onDispose();
   }
 }
 ```
@@ -139,8 +138,8 @@ flowchart TD
 `CoreLogging` exposes `log` and `logs` through `root`. `AlertDispatch` needs `log` from its sibling, so it declares it in its constructor. The facade merges both modules' `options` into one type-safe configuration object.
 
 ```typescript
-import type { MergeSingleKey, Context as ConstructContext, Hook } from 'synthkernel';
 import { createContext, hook } from 'synthkernel';
+import type { MergeSingleKey, Context as ConstructContext, Hook } from 'synthkernel';
 console.log('SynthKernel imported');
 ```
 
@@ -153,46 +152,46 @@ const LEVELS = { DEBUG: 0, INFO: 1, WARN: 2, ERROR: 3 } as const;
 type Level = keyof typeof LEVELS;
 
 interface LogEntry {
-  timestamp: number;
-  level: Level;
-  message: string;
+	timestamp: number;
+	level: Level;
+	message: string;
 }
 
 interface BaseOptions {
-  appName: string;
-  debug?: boolean;
+	appName: string;
+	debug?: boolean;
 }
 
 class CoreLogging {
-  private logs: LogEntry[] = [];
-  private readonly onOverflow = hook<[LogEntry]>();
+	private logs: LogEntry[] = [];
+	private readonly onOverflow = hook<[LogEntry]>();
 
-  declare options: { logLevel: Level; maxLogs?: number } & BaseOptions;
+	declare options: { logLevel: Level; maxLogs?: number } & BaseOptions;
 
-  private readonly log = (level: Level, message: string) => {
-    const currentLevel = LEVELS[level];
-    const minLevel = LEVELS[this.options.logLevel] ?? 0;
-    if (currentLevel < minLevel) return;
-    const entry: LogEntry = { timestamp: Date.now(), level, message };
-    const maxLogs = this.options.maxLogs ?? 1000;
-    if (this.logs.length >= maxLogs) this.onOverflow(this.logs.shift()!);
-    this.logs.push(entry);
-    console.log(`[${level}] ${message}`);
-  };
+	private readonly log = (level: Level, message: string) => {
+		const currentLevel = LEVELS[level];
+		const minLevel = LEVELS[this.options.logLevel] ?? 0;
+		if (currentLevel < minLevel) return;
+		const entry: LogEntry = { timestamp: Date.now(), level, message };
+		const maxLogs = this.options.maxLogs ?? 1000;
+		if (this.logs.length >= maxLogs) this.onOverflow(this.logs.shift()!);
+		this.logs.push(entry);
+		console.log(`[${level}] ${message}`);
+	};
 
-  onStart() {
-    this.log('INFO', 'CoreLogging initialized');
-  }
-  onDispose() {
-    this.log('INFO', 'CoreLogging disposed');
-    this.logs = [];
-  }
+	onStart() {
+		this.log('INFO', 'CoreLogging initialized');
+	}
+	onDispose() {
+		this.log('INFO', 'CoreLogging disposed');
+		this.logs = [];
+	}
 
-  root = {
-    log: this.log,
-    logs: this.logs,
-    onLogOverflow: this.onOverflow,
-  };
+	root = {
+		log: this.log,
+		logs: this.logs,
+		onLogOverflow: this.onOverflow,
+	};
 }
 console.log('CoreLogging defined');
 ```
@@ -203,53 +202,53 @@ AlertDispatch needs `log` from CoreLogging and `onLogOverflow` to react when log
 
 ```typescript
 class AlertDispatch {
-  private readonly unsub: () => void;
+	private readonly unsub: () => void;
 
-  declare options: {
-    minMessageLength: number;
-    maxMessageLength: number;
-  };
+	declare options: {
+		minMessageLength: number;
+		maxMessageLength: number;
+	};
 
-  constructor(
-    private readonly ctx: {
-      log: (level: Level, msg: string) => void;
-      onLogOverflow: Hook<[LogEntry]>;
-    },
-  ) {
-    this.unsub = ctx.onLogOverflow.subscribe((log) =>
-      this.dispatchAlert(`Log overflow: ${JSON.stringify(log)}`),
-    );
-  }
+	constructor(
+		private readonly ctx: {
+			log: (level: Level, msg: string) => void;
+			onLogOverflow: Hook<[LogEntry]>;
+		},
+	) {
+		this.unsub = ctx.onLogOverflow.subscribe((log) =>
+			this.dispatchAlert(`Log overflow: ${JSON.stringify(log)}`),
+		);
+	}
 
-  dispatchAlert = async (message: string): Promise<boolean> => {
-    this.ctx.log('INFO', `Attempted dispatch: "${message}"`);
-    const { minMessageLength, maxMessageLength } = this.options;
-    if (message.length < minMessageLength) {
-      this.ctx.log('ERROR', `Validation failed: message too short (min: ${minMessageLength})`);
-      return false;
-    }
-    if (message.length > maxMessageLength) {
-      this.ctx.log('ERROR', `Validation failed: message too long (max: ${maxMessageLength})`);
-      return false;
-    }
-    await this.connectAlertService(message);
-    return true;
-  };
+	dispatchAlert = async (message: string): Promise<boolean> => {
+		this.ctx.log('INFO', `Attempted dispatch: "${message}"`);
+		const { minMessageLength, maxMessageLength } = this.options;
+		if (message.length < minMessageLength) {
+			this.ctx.log('ERROR', `Validation failed: message too short (min: ${minMessageLength})`);
+			return false;
+		}
+		if (message.length > maxMessageLength) {
+			this.ctx.log('ERROR', `Validation failed: message too long (max: ${maxMessageLength})`);
+			return false;
+		}
+		await this.connectAlertService(message);
+		return true;
+	};
 
-  private readonly connectAlertService = async (alert: string) => {
-    this.ctx.log('INFO', `Dispatched: "${alert}"`);
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  };
+	private readonly connectAlertService = async (alert: string) => {
+		this.ctx.log('INFO', `Dispatched: "${alert}"`);
+		await new Promise((resolve) => setTimeout(resolve, 10));
+	};
 
-  onStart() {
-    this.ctx.log('INFO', 'AlertDispatch initialized');
-  }
-  onDispose() {
-    this.unsub();
-    this.ctx.log('INFO', 'AlertDispatch disposed');
-  }
+	onStart() {
+		this.ctx.log('INFO', 'AlertDispatch initialized');
+	}
+	onDispose() {
+		this.unsub();
+		this.ctx.log('INFO', 'AlertDispatch disposed');
+	}
 
-  root = { dispatchAlert: this.dispatchAlert };
+	root = { dispatchAlert: this.dispatchAlert };
 }
 console.log('AlertDispatch defined');
 ```
@@ -266,29 +265,29 @@ type Context = ConstructContext<AllModules, 'options' | 'root'>;
 type AllOptions = MergeSingleKey<AllModules, 'options'>;
 
 class PolisAlert {
-  private ctx?: Context;
+	private ctx?: Context;
 
-  dispatchAlert: Context['dispatchAlert'];
-  log: Context['log'];
-  logs: Context['logs'];
+	dispatchAlert: Context['dispatchAlert'];
+	log: Context['log'];
+	logs: Context['logs'];
 
-  constructor(public options: AllOptions) {
-    this.ctx = createContext(allModules, {
-      mergeKeys: ['options', 'root'],
-    }).__assign__({ options });
+	constructor(public options: AllOptions) {
+		this.ctx = createContext(allModules, {
+			mergeKeys: ['options', 'root'],
+		}).__assign__({ options });
 
-    for (const ctor of allModules) this.ctx.__getModule__(ctor).onStart();
+		for (const ctor of allModules) this.ctx.__getModule__(ctor).onStart();
 
-    // Root API exposure
-    this.dispatchAlert = this.ctx.dispatchAlert;
-    this.log = this.ctx.log;
-    this.logs = this.ctx.logs;
-  }
+		// Root API exposure
+		this.dispatchAlert = this.ctx.dispatchAlert;
+		this.log = this.ctx.log;
+		this.logs = this.ctx.logs;
+	}
 
-  dispose = () => {
-    for (const ctor of allModules.toReversed()) this.ctx?.__getModule__(ctor).onDispose();
-    this.ctx = undefined;
-  };
+	dispose = () => {
+		for (const ctor of allModules.toReversed()) this.ctx?.__getModule__(ctor).onDispose();
+		this.ctx = undefined;
+	};
 }
 console.log('PolisAlert facade defined');
 ```
@@ -299,12 +298,12 @@ The consumer creates a `PolisAlert` with type-safe options from both modules, ca
 
 ```typescript
 const app = new PolisAlert({
-  appName: 'PolisAlert',
-  debug: true,
-  logLevel: 'DEBUG',
-  maxLogs: 500,
-  minMessageLength: 1,
-  maxMessageLength: 280,
+	appName: 'PolisAlert',
+	debug: true,
+	logLevel: 'DEBUG',
+	maxLogs: 500,
+	minMessageLength: 1,
+	maxMessageLength: 280,
 });
 
 app.log('INFO', 'Application started');

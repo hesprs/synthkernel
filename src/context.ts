@@ -34,9 +34,7 @@ type ExtractKeyEach<T extends ReadonlyArray<object>, K extends Keys<T>> = {
 type MergeObjects<
 	T extends ReadonlyArray<object>,
 	O extends ReadonlyArray<object> = MergeRootEach<T>,
-> = {
-	[P in Keys<O[number]>]: MergeValues<ExtractKeyEach<O, P>>;
-};
+> = { [P in Keys<O[number]>]: MergeValues<ExtractKeyEach<O, P>> };
 
 export type MergeSingleKey<
 	M extends GeneralModuleInput,
@@ -103,15 +101,14 @@ function mergeShallow(target: Record<string, unknown>, source: unknown) {
 /**
  * Creates shared context from ordered modules.
  *
- * Merge order: `preMerge` -> module keys -> `postMerge` -> `assign`.
- * Object values merge shallowly. Module key `root` flattens into context root
- * instead of assigning `context.root`.
+ * Merge order: `preMerge` -> module keys -> `postMerge` -> `assign`. Object values merge shallowly.
+ * Module key `root` flattens into context root instead of assigning `context.root`.
  *
- * After final merge, `injectKeys` are written back to every instance. When
- * omitted, `mergeKeys` are reused. Injecting `root` writes whole context.
+ * After final merge, `injectKeys` are written back to every instance. When omitted, `mergeKeys` are
+ * reused. Injecting `root` writes whole context.
  *
- * Returned context also exposes `__modules__`, `__getModule__`, and
- * `__addModule__` as non-enumerable helpers.
+ * Returned context also exposes `__modules__`, `__getModule__`, and `__addModule__` as
+ * non-enumerable helpers.
  *
  * @typeParam Po Object merged after module output.
  * @typeParam Pr Object merged before module construction.
@@ -123,8 +120,7 @@ function mergeShallow(target: Record<string, unknown>, source: unknown) {
  * @param options.preMerge Values merged before module construction.
  * @param options.postMerge Values merged after module merges.
  * @param options.mergeKeys Instance keys merged into context.
- * @param options.injectKeys Instance keys updated from final context. Defaults to
- * `mergeKeys`.
+ * @param options.injectKeys Instance keys updated from final context. Defaults to `mergeKeys`.
  * @returns Context object containing merged values plus module helper methods.
  */
 export default function createContext<
@@ -202,10 +198,7 @@ export default function createContext<
 				return instance as InstanceType<C>;
 			},
 		},
-		__modules__: {
-			enumerable: false,
-			value: modules,
-		},
+		__modules__: { enumerable: false, value: modules },
 	});
 
 	mergeShallow(context, options.preMerge);
