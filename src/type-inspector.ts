@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-
 // oxlint-disable import/no-nodejs-modules
-
+// oxlint-disable max-lines
 import { access, readFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import type {
@@ -14,6 +13,7 @@ import type {
 	TypeAliasDeclaration,
 	TypeLiteralNode,
 	TypeNode,
+	TypeNodeBase,
 	TypeParameterDeclaration,
 } from 'tsrs/ast';
 import type {
@@ -130,7 +130,7 @@ function parseArguments(arguments_: Array<string>): CliOptions {
 }
 
 function parseMaxDepth(value: string): number {
-	if (!/^\d+$/.test(value)) throw new Error('--max-depth must be a non-negative integer.');
+	if (!/^\d+$/u.test(value)) throw new Error('--max-depth must be a non-negative integer.');
 	const depth = Number(value);
 	if (!Number.isSafeInteger(depth))
 		throw new Error('--max-depth must be a non-negative safe integer.');
@@ -387,6 +387,7 @@ async function expandType(
 	);
 }
 
+// oxlint-disable-next-line @typescript-eslint/max-params
 async function planExpansions(
 	view: ProjectView,
 	declaration: TypeAliasDeclaration,
@@ -457,7 +458,7 @@ async function planExpansions(
 
 function memberType(view: Session, member: ObjectMember): TypeNode {
 	const { SyntaxKind, factory, isPropertySignatureDeclaration } = view.compiler.ast;
-	if (isPropertySignatureDeclaration(member)) return member.type!;
+	if (isPropertySignatureDeclaration(member)) return member.type as TypeNodeBase;
 	return factory.createFunctionTypeNode(
 		member.typeParameters,
 		member.parameters,
@@ -662,7 +663,7 @@ async function inspectType(compiler: Compiler, options: CliOptions): Promise<str
 			if (!result.changed) break;
 		}
 
-		return printAlias(session, options.aliasName, targetTypeParameters, finalType);
+		return await printAlias(session, options.aliasName, targetTypeParameters, finalType);
 	} finally {
 		await api.close();
 	}

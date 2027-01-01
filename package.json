@@ -38,19 +38,18 @@
 	},
 	"scripts": {
 		"compile": "tsdown && bun scripts/ipynb-to-md.ts",
-		"fix": "oxlint --fix --silent && bun fmt",
-		"check": "oxlint && bun fmt --check",
+		"fix": "bun lint --fix && bun fmt",
+		"check": "bun check && bun lint && bun fmt --check",
 		"tests": "bun test --timeout 30000 --parallel"
 	},
 	"devDependencies": {
-		"@types/bun": "^1.4.5",
+		"@types/bun": "^1.5.0",
 		"jupyter-bun": "^0.1.0",
-		"oxlint": "^1.97.0",
-		"tsdown": "^0.23.9",
-		"tsrs": "^7.1.0-rc.3"
+		"tsdown": "^0.23.13",
+		"tsrs": "^7.1.2"
 	},
 	"optionalDependencies": {
-		"tsrs": "^7.1.0-rc.3",
+		"tsrs": "^7.1.2",
 		"typescript": "^7.1.1-rc"
 	},
 	"packageManager": "bun@1.4.4"

@@ -1,7 +1,7 @@
 /** CoreLogging: Provides centralized logging functionality and audit trail */
 
 import { hook } from 'synthkernel';
-import type { BaseOptions } from './index.ts';
+import type { BaseOptions } from '.';
 
 // Helper to enforce hierarchy
 const LEVELS = { DEBUG: 0, ERROR: 3, INFO: 1, WARN: 2 } as const;
@@ -20,7 +20,7 @@ export default class CoreLogging {
 		if (currentLevel < minLevel) return; // Skip logging if below threshold
 		const entry: LogEntry = { level, message, timestamp: Date.now() };
 		const maxLogs = this.options.maxLogs ?? 1000;
-		if (this.logs.length >= maxLogs) this.onOverflow(this.logs.shift()!);
+		if (this.logs.length >= maxLogs) this.onOverflow(this.logs.shift() as LogEntry);
 		this.logs.push(entry);
 
 		// Always print if debug mode is forced in base options, otherwise respect level

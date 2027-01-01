@@ -1,3 +1,6 @@
+// oxlint-disable @typescript-eslint/no-empty-object-type
+// oxlint-disable @typescript-eslint/no-unsafe-assignment
+// oxlint-disable-next-line @typescript-eslint/no-explicit-any
 type General = any;
 type GeneralConstructor = new (...args: Array<General>) => General;
 type ModuleConstructor<C extends object> = new (context: C) => General;
@@ -5,7 +8,8 @@ type ModuleConstructor<C extends object> = new (context: C) => General;
 type GeneralModuleInput = ReadonlyArray<GeneralConstructor> | ReadonlyArray<object>;
 
 type IsPlainObject<T> = T extends object
-	? T extends Function | Date | RegExp | Array<any> | Map<any, any> | Set<any>
+	? // oxlint-disable-next-line @typescript-eslint/no-unsafe-function-type
+		T extends Function | Date | RegExp | Array<General> | Map<General, General> | Set<General>
 		? false
 		: true
 	: false;
@@ -159,7 +163,7 @@ export default function createContext<
 		injectContext();
 	};
 
-	const registerModule = <C extends ModuleConstructor<General>>(Class: C) => {
+	const registerModule = (Class: ModuleConstructor<General>) => {
 		const instance = new Class(context);
 		const record = instance as Record<string, unknown>;
 		modules.set(Class, instance);

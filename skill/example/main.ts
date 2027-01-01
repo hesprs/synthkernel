@@ -1,7 +1,6 @@
-// oxlint-disable vitest/require-hook
 /** PolisAlert Consumer Example Demonstrates type-safe module composition and root API exposure */
 
-import PolisAlert from './index.ts';
+import PolisAlert from '.';
 
 // Create the loader with orchestrated options from all modules
 const app = new PolisAlert({
