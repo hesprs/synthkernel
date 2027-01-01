@@ -1,15 +1,12 @@
-// oxlint-disable import/no-nodejs-modules
-
 import { expect, test } from 'bun:test';
 import { execFile } from 'node:child_process';
 import { copyFile, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 const executeFile = promisify(execFile);
-const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const projectRoot = resolve(import.meta.dirname, '..');
 const inspectorPath = join(projectRoot, 'src/type-inspector.ts');
 
 type InspectorResult = { code: number; stderr: string; stdout: string };

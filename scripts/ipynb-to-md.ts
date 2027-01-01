@@ -1,6 +1,9 @@
+// oxlint-disable import/no-nodejs-modules
 import nb from '../whitepaper.ipynb' with { type: 'json' };
+import { resolve } from 'node:path';
 
 type Cell = { cell_type: 'markdown' | 'code'; source: string | Array<string> };
+const p = (path: string) => resolve(import.meta.dirname, path);
 
 const md = (nb.cells as Array<Cell>)
 	.map((cell) => {
@@ -11,4 +14,4 @@ const md = (nb.cells as Array<Cell>)
 	})
 	.join('\n\n');
 
-await Bun.write('whitepaper.md', `${md}\n`);
+await Bun.write(p('whitepaper.md'), `${md}\n`);

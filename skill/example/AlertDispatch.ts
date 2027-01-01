@@ -1,6 +1,6 @@
 /** AlertDispatch: Handles validation and transmission of alerts */
 
-import type { Level, LogEntry } from './CoreLogging.ts';
+import type { Level, LogEntry } from './CoreLogging';
 import type { Hook } from 'synthkernel';
 
 export default class AlertDispatch {

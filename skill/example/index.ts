@@ -1,7 +1,7 @@
-import AlertDispatch from './AlertDispatch.ts';
-import CoreLogging from './CoreLogging.ts';
+import AlertDispatch from './AlertDispatch';
+import CoreLogging from './CoreLogging';
 import { createContext } from 'synthkernel';
-import type { Level, LogEntry } from './CoreLogging.ts';
+import type { Level, LogEntry } from './CoreLogging';
 import type { Context as ConstructContext, MergeSingleKey } from 'synthkernel';
 
 export type BaseOptions = { appName: string; debug?: boolean };

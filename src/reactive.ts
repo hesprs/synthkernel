@@ -61,6 +61,7 @@ export function hook<Args extends GeneralArray = []>(): Hook<Args> {
 	return result;
 }
 
+// oxlint-disable-next-line @typescript-eslint/no-explicit-any
 type Trackable = Ref<any> | Computed<any>;
 export type Computed<T> = {
 	(): T;
